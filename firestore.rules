@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Channel profiles
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId)
+        && request.resource.data.id == userId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 80;
+      allow update: if isOwner(userId)
+        || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['subscribersCount', 'watchTimeSeconds', 'walletBalance', 'totalEarned', 'monetizationStatus']));
+      allow delete: if isOwner(userId);
+    }
+
+    // Videos & Shorts metadata (media files live in Firebase Storage)
+    match /videos/{videoId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.channelId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 140;
+      allow update: if isSignedIn() && (
+        resource.data.channelId == request.auth.uid
+        || request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['views', 'likes', 'dislikes', 'watchTimeSeconds', 'adRevenue'])
+      );
+      allow delete: if isSignedIn() && resource.data.channelId == request.auth.uid;
+    }
+
+    // Comments
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Subscriptions (doc id: "{subscriberId}_{channelId}")
+    match /subscriptions/{subId} {
+      allow read: if isSignedIn() && resource.data.subscriberId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.subscriberId == request.auth.uid
+        && subId == request.auth.uid + '_' + request.resource.data.channelId;
+      allow delete: if isSignedIn() && resource.data.subscriberId == request.auth.uid;
+    }
+
+    // Likes / Dislikes (doc id: "{userId}_{videoId}")
+    match /reactions/{reactionId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.type in ['like', 'dislike']
+        && reactionId == request.auth.uid + '_' + request.resource.data.videoId;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Monetization wallet transactions (private to channel owner)
+    match /transactions/{txId} {
+      allow read: if isSignedIn() && resource.data.channelId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0;
+    }
+
+    // Startup connection test document
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
