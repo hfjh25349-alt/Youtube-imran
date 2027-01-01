@@ -1,0 +1,6 @@
+{
+  "name": "YouTube Imran",
+  "description": "YouTube Imran — वीडियो और शॉर्ट्स शेयरिंग प्लेटफॉर्म जहाँ कोई भी क्रिएटर चैनल बना सकता है, वीडियो अपलोड कर सकता है और मोनेटाइजेशन से पैसे कमा सकता है।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
