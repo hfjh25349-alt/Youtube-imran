@@ -8,17 +8,18 @@
   "theme_color": "#ffffff",
   "icons": [
     {
-      "src": "/image_5d6a8af4%20(1).jpg",
+      "src": "/1000005408.png",
       "sizes": "192x192",
-      "type": "image/jpeg"
+      "type": "image/png"
     },
     {
-      "src": "/image_5d6a8af4%20(1).jpg",
+      "src": "/1000005408.png",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/png"
     }
   ]
 }
+
 
 
   
